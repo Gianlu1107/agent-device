@@ -44,6 +44,9 @@ export async function resolveGenericRuntimeExecution(
     createCommandSurface: CreateDaemonCommandSurface;
     /** The runtime host's working directory: the fallback base for a client-typed output path. */
     hostCwd: string;
+    onOrientationChange?: (
+      rotation: import('@agent-device/contracts/device').DeviceRotation | undefined,
+    ) => void;
   }> &
     ScreenshotRuntimeBindings,
 ): Promise<ResolvedGenericExecution> {
@@ -105,7 +108,7 @@ export async function resolveGenericRuntimeExecution(
       return await resolveBoundOrientationRuntime({
         device: params.session.device,
         positionals: orientationPositionals(params.req),
-        session: params.session,
+        onOrientationChange: params.onOrientationChange,
         inspectFacts: params.inspectFacts,
         platformServices: params.platformServices,
         bindDevice: params.bindDevice,

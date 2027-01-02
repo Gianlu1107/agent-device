@@ -84,14 +84,14 @@ test('orientation lock is passed to subsequent open and cleared by orientation a
   const lockExec = await resolveBoundOrientationRuntime({
     device: androidDevice,
     positionals: ['landscape-left'],
-    session: storedSession,
+    onOrientationChange: (rotation) => sessionStore.setLockedOrientation(sessionName, rotation),
     ...bindOrientation(),
   });
   if (!lockExec.ok) throw new Error('Expected lockExec to be ok');
   await lockExec.execute({
     dispatchContext: { appBundleId: storedSession.appBundleId },
   } as never);
-  expect(storedSession.lockedOrientation).toBe('landscape-left');
+  expect(sessionStore.getLockedOrientation(sessionName)).toBe('landscape-left');
 
   const openApplication = vi.fn<ApplicationLifecycleRuntimeOperations['openApplication']>(
     async () => ({ timing: {} }),
@@ -124,14 +124,14 @@ test('orientation lock is passed to subsequent open and cleared by orientation a
   const autoExec = await resolveBoundOrientationRuntime({
     device: androidDevice,
     positionals: ['auto'],
-    session: currentSession,
+    onOrientationChange: (rotation) => sessionStore.setLockedOrientation(sessionName, rotation),
     ...bindOrientation(),
   });
   if (!autoExec.ok) throw new Error('Expected autoExec to be ok');
   await autoExec.execute({
     dispatchContext: { appBundleId: currentSession.appBundleId },
   } as never);
-  expect(currentSession.lockedOrientation).toBeUndefined();
+  expect(sessionStore.getLockedOrientation(sessionName)).toBeUndefined();
 
   await handleSessionCommands({
     host: createTestHostEnvironment(),

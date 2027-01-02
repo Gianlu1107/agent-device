@@ -12,7 +12,6 @@ import type { SessionAction, SessionScope, SessionSurface } from '@agent-device/
 import type { MovingTargetBaseline } from '@agent-device/contracts/runtime-contract';
 import type { DeviceClaimSessionOwnership } from '@agent-device/daemon-contracts/device-claims';
 import type { SessionRuntimeHints as PublicSessionRuntimeHints } from '@agent-device/kernel/contracts';
-import type { DeviceRotation } from '@agent-device/contracts/device';
 import type { DeviceInfo } from '@agent-device/kernel/device';
 import type {
   ResourceOwnershipFence,
@@ -271,8 +270,6 @@ export type SessionState = {
    */
   deferredSurface?: DeferredSurface;
   snapshotDiagnostics?: SnapshotDiagnosticsState;
-  /** Orientation locked by `orientation <rotation>` in this session; cleared by `orientation auto`. */
-  lockedOrientation?: DeviceRotation;
   /** Remote traces accept request-scoped diagnostics instead of persistent runner streams. */
   trace?: {
     clientOutPath?: string;

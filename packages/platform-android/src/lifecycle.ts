@@ -246,10 +246,7 @@ async function openAndroidApplication(
   const settleStartedAtMs = Date.now();
   Object.assign(timing, await observeOpenedApp(binding, input, appBundleId));
   timing.postOpenSettleDurationMs = elapsed(settleStartedAtMs);
-  if (input.lockedOrientation) {
-    const { restoreAndroidOrientationLock } = await import('./input-actions.ts');
-    await restoreAndroidOrientationLock(binding.device, input.lockedOrientation);
-  }
+  await restoreOrientationIfLocked(binding.device, input.lockedOrientation);
   // Only a launch that `am` reports for this app and the current user tells how the app ended.
   const launchedApp =
     launch?.launchedAppBundleId === appBundleId &&
@@ -262,6 +259,15 @@ async function openAndroidApplication(
       : {}),
     timing,
   };
+}
+
+async function restoreOrientationIfLocked(
+  device: DeviceInfo,
+  lockedOrientation: OpenApplicationInput['lockedOrientation'],
+): Promise<void> {
+  if (!lockedOrientation) return;
+  const { restoreAndroidOrientationLock } = await import('./input-actions.ts');
+  await restoreAndroidOrientationLock(device, lockedOrientation);
 }
 
 /** A URL or deep-link open has no launched app of its own to observe, so it reports nothing. */

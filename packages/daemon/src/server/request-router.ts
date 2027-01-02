@@ -780,6 +780,7 @@ async function dispatchGenericForLockedScope(params: {
     session,
     lifetimeId: ref.lifetime.journalId,
     hostCwd: sessionStore.host.cwd,
+    onOrientationChange: (rotation) => sessionStore.setLockedOrientation(ref.address, rotation),
     // `scroll` parses its distance/timing flags during admission, so the resolved context is
     // needed before the dispatcher builds its own.
     context: lockedScope.contextFromFlags(

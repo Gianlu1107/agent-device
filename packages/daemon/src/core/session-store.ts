@@ -119,6 +119,10 @@ export class SessionStore {
   private acceptingSessions = true;
   private readonly committedSuiteRecordings = new Set<string>();
   private readonly runtimeHints = new Map<string, StoredRuntimeHints>();
+  private readonly lockedOrientations = new Map<
+    string,
+    import('@agent-device/contracts/device').DeviceRotation
+  >();
   private readonly sessionsDir: string;
   private readonly scriptWriter: SessionScriptWriter;
 
@@ -132,6 +136,20 @@ export class SessionStore {
 
   hasSuiteRecordingCommit(token: string): boolean {
     return this.committedSuiteRecordings.has(token);
+  }
+
+  getLockedOrientation(
+    name: string,
+  ): import('@agent-device/contracts/device').DeviceRotation | undefined {
+    return this.lockedOrientations.get(name);
+  }
+
+  setLockedOrientation(
+    name: string,
+    rotation: import('@agent-device/contracts/device').DeviceRotation | undefined,
+  ): void {
+    if (rotation) this.lockedOrientations.set(name, rotation);
+    else this.lockedOrientations.delete(name);
   }
 
   consumeSuiteRecordingCommit(token: string): void {
@@ -292,6 +310,7 @@ export class SessionStore {
       });
     }
     this.runtimeHints.delete(ref.address);
+    this.lockedOrientations.delete(ref.address);
     removeEmptySessionDirectory(resolveLifetimeAppLogDir(this.sessionsDir, ref.lifetime.journalId));
     removeEmptySessionDirectory(resolveLifetimeAppLogRoot(this.sessionsDir));
     if (isSafeSessionSegment(ref.address)) {
