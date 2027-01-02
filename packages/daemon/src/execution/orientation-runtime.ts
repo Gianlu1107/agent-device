@@ -12,6 +12,7 @@ import type { BoundDeviceRuntime } from '@agent-device/contracts/platform-runtim
 import type { DeviceInfo } from '@agent-device/kernel/device';
 import { successText } from '@agent-device/kernel/success-text';
 import type { DaemonCommandContext } from '../core/context.ts';
+import type { SessionState } from '../core/session-state.ts';
 import type { ResolvedGenericExecution } from '../core/generic-leaf-execution.ts';
 import {
   resolveBoundGenericRuntime,
@@ -48,6 +49,7 @@ export async function resolveBoundOrientationRuntime(
   params: {
     device: DeviceInfo;
     positionals: readonly string[];
+    session?: SessionState;
   } & RuntimeAdmissionBindings,
 ): Promise<ResolvedGenericExecution> {
   const rotation = readRequestedOrientation(params.positionals);
@@ -63,6 +65,7 @@ export async function resolveBoundOrientationRuntime(
       },
       async (runtime, context) => {
         await runtime.operations.unlockOrientation(orientationIntent(context));
+        if (params.session) params.session.lockedOrientation = undefined;
         return {
           action: 'orientation',
           orientation: 'auto',
@@ -80,7 +83,7 @@ export async function resolveBoundOrientationRuntime(
       platformServices: params.platformServices,
       bindDevice: params.bindDevice,
     },
-    (runtime, context) => executeSetOrientation(runtime, rotation, context),
+    (runtime, context) => executeSetOrientation(runtime, rotation, context, params.session),
   );
 }
 
@@ -93,10 +96,12 @@ async function executeSetOrientation(
   runtime: BoundDeviceRuntime<typeof orientationRuntimeUse>,
   requestedRotation: DeviceRotation,
   context: DaemonCommandContext,
+  session?: SessionState,
 ): Promise<Record<string, unknown>> {
   const result = await runtime.operations.setOrientation(
     setOrientationInput(requestedRotation, context),
   );
+  if (session) session.lockedOrientation = requestedRotation;
   const reported = result?.orientation;
   if (reported) {
     return {

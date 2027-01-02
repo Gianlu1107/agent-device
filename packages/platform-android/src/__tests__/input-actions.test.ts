@@ -10,6 +10,7 @@ import {
   pressAndroidHardwareButton,
   pressAndroidTvRemote,
   probeAndroidDisplayRotation,
+  restoreAndroidOrientationLock,
   scrollAndroid,
   setAndroidOrientation,
   unlockAndroidOrientation,
@@ -709,6 +710,16 @@ test('unlockAndroidOrientation turns auto-rotate on and neither writes user_rota
     await unlockAndroidOrientation(device);
     assert.deepEqual(calls, [
       ['shell', 'settings', 'put', 'system', 'accelerometer_rotation', '1'],
+    ]);
+  });
+});
+
+test('restoreAndroidOrientationLock writes rotation lock settings without polling display', async () => {
+  await withFakeAdb(displayReporting(['0']), async ({ calls, device }) => {
+    await restoreAndroidOrientationLock(device, 'landscape-left');
+    assert.deepEqual(calls, [
+      ['shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0'],
+      ['shell', 'settings', 'put', 'system', 'user_rotation', '1'],
     ]);
   });
 });

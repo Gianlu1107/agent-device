@@ -105,6 +105,7 @@ export async function resolveGenericRuntimeExecution(
       return await resolveBoundOrientationRuntime({
         device: params.session.device,
         positionals: orientationPositionals(params.req),
+        session: params.session,
         inspectFacts: params.inspectFacts,
         platformServices: params.platformServices,
         bindDevice: params.bindDevice,

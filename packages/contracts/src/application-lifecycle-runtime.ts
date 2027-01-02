@@ -7,6 +7,7 @@ import type { SessionSurface } from './session-surface.ts';
 import type { ProviderPortReverseOptions } from './provider-device-runtime.ts';
 import type { TargetShutdownResult } from './target-shutdown-contract.ts';
 import type { DeviceBootPerformance } from './device-boot.ts';
+import type { DeviceRotation } from './device-rotation.ts';
 import type { ReasonTable } from '@agent-device/kernel/errors';
 
 /** Why `open` could not write a React Native app's dev-server preferences. */
@@ -151,6 +152,7 @@ export type OpenApplicationInput = Readonly<{
   relaunch: boolean;
   prewarmRunnerBeforeOpen: boolean;
   enableTestIme: boolean;
+  lockedOrientation?: DeviceRotation;
   stateDir: string;
   /**
    * The transport hints this open must apply natively, paired with their fact-admitted apply

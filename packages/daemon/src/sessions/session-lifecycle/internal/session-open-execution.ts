@@ -359,6 +359,9 @@ async function dispatchAndPublishOpen(
       relaunch: shouldRelaunch,
       prewarmRunnerBeforeOpen: req.flags?.maestro?.prewarmRunnerBeforeOpen === true,
       enableTestIme: shouldActivateAndroidTestIme(device, req),
+      ...(existingSession?.lockedOrientation
+        ? { lockedOrientation: existingSession.lockedOrientation }
+        : {}),
       stateDir: sessionStore.resolveDaemonStateDir(),
       runtimeHints: openApplicationRuntimeHints(
         runtimeHints,

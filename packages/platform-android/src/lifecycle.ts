@@ -246,6 +246,10 @@ async function openAndroidApplication(
   const settleStartedAtMs = Date.now();
   Object.assign(timing, await observeOpenedApp(binding, input, appBundleId));
   timing.postOpenSettleDurationMs = elapsed(settleStartedAtMs);
+  if (input.lockedOrientation) {
+    const { restoreAndroidOrientationLock } = await import('./input-actions.ts');
+    await restoreAndroidOrientationLock(binding.device, input.lockedOrientation);
+  }
   // Only a launch that `am` reports for this app and the current user tells how the app ended.
   const launchedApp =
     launch?.launchedAppBundleId === appBundleId &&

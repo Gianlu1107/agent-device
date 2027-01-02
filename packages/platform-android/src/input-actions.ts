@@ -132,14 +132,22 @@ export async function pressAndroidEnter(device: DeviceInfo): Promise<void> {
   await runAndroidShell(device, ['input', 'keyevent', 'ENTER']);
 }
 
-export async function setAndroidOrientation(
+/** Writes the system rotation-lock settings without waiting for the display to settle. */
+export async function restoreAndroidOrientationLock(
   device: DeviceInfo,
   orientation: DeviceRotation,
 ): Promise<void> {
   const userRotation = resolveAndroidUserRotation(orientation);
   await runAndroidShell(device, ['settings', 'put', 'system', 'accelerometer_rotation', '0']);
   await runAndroidShell(device, ['settings', 'put', 'system', 'user_rotation', userRotation]);
-  await settleAndroidOrientation(device, orientation, userRotation);
+}
+
+export async function setAndroidOrientation(
+  device: DeviceInfo,
+  orientation: DeviceRotation,
+): Promise<void> {
+  await restoreAndroidOrientationLock(device, orientation);
+  await settleAndroidOrientation(device, orientation, resolveAndroidUserRotation(orientation));
 }
 
 /** No display settle: the sensor picks the next rotation, so there is no target to wait for. */
