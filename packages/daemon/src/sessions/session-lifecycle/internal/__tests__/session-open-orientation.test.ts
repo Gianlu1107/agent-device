@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import type { ApplicationLifecycleRuntimeOperations } from '@agent-device/contracts/application-lifecycle-runtime';
 import type { DeviceRotation } from '@agent-device/contracts/device';
+import { AppError } from '@agent-device/kernel/errors';
 import { bindTestCommandHost, createTestHostEnvironment } from '@agent-device/test-kit';
 import { fakeCreateCommandSurface } from '../../../../__tests__/support/command-surface-fake.ts';
 import { lifecycleOperationsSpy } from '../../../../__tests__/support/lifecycle-operations-spy.ts';
@@ -154,4 +155,45 @@ test('orientation lock is passed to subsequent open and cleared by orientation a
   expect(openApplication).toHaveBeenLastCalledWith(
     expect.not.objectContaining({ lockedOrientation: expect.anything() }),
   );
+});
+
+test('orientation lock is recorded on settle failure with requestedRotation and ignored on non-Android', async () => {
+  const onOrientationChange = vi.fn();
+  const setOrientation = vi.fn(async () => {
+    throw new AppError('COMMAND_FAILED', 'did not settle', { requestedRotation: 1 });
+  });
+  const bind = (family: 'android' | 'apple') => ({
+    platformServices: daemonPlatformServicesFixture(),
+    inspectFacts: vi.fn(async () => ({
+      device: { family, kind: 'simulator' as const },
+      owner: { kind: 'local-family' as const, family },
+      operations: { setOrientation: { available: true } },
+    })) as never,
+    bindDevice: vi.fn(async () => ({
+      owner: { kind: 'local-family' as const, family },
+      operations: { setOrientation },
+    })) as never,
+  });
+
+  const iosExec = await resolveBoundOrientationRuntime({
+    device: { platform: 'apple', id: 'ios-1', name: 'iPhone', kind: 'simulator', booted: true },
+    positionals: ['landscape-left'],
+    onOrientationChange,
+    ...bind('apple'),
+  });
+  if (!iosExec.ok) throw new Error('Expected iosExec to be ok');
+  await expect(iosExec.execute({ dispatchContext: {} } as never)).rejects.toThrow('did not settle');
+  expect(onOrientationChange).not.toHaveBeenCalled();
+
+  const androidExec = await resolveBoundOrientationRuntime({
+    device: androidDevice,
+    positionals: ['landscape-left'],
+    onOrientationChange,
+    ...bind('android'),
+  });
+  if (!androidExec.ok) throw new Error('Expected androidExec to be ok');
+  await expect(androidExec.execute({ dispatchContext: {} } as never)).rejects.toThrow(
+    'did not settle',
+  );
+  expect(onOrientationChange).toHaveBeenCalledWith('landscape-left');
 });

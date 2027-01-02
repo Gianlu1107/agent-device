@@ -202,6 +202,7 @@ async function openAndroidApplication(
     });
   }
   if (launch?.endedBy === 'crash-dialog') {
+    await restoreOrientationIfLocked(binding.device, input.lockedOrientation);
     // The crashed process still exists but answers nothing, so no later step may ask it.
     return {
       appBundleId: launch.launchedAppBundleId,

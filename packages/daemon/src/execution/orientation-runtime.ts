@@ -10,6 +10,7 @@ import {
 } from '@agent-device/contracts/platform-runtime-operations';
 import type { BoundDeviceRuntime } from '@agent-device/contracts/platform-runtime';
 import type { DeviceInfo } from '@agent-device/kernel/device';
+import { AppError } from '@agent-device/kernel/errors';
 import { successText } from '@agent-device/kernel/success-text';
 import type { DaemonCommandContext } from '../core/context.ts';
 import type { ResolvedGenericExecution } from '../core/generic-leaf-execution.ts';
@@ -83,7 +84,12 @@ export async function resolveBoundOrientationRuntime(
       bindDevice: params.bindDevice,
     },
     (runtime, context) =>
-      executeSetOrientation(runtime, rotation, context, params.onOrientationChange),
+      executeSetOrientation(
+        runtime,
+        rotation,
+        context,
+        params.device.platform === 'android' ? params.onOrientationChange : undefined,
+      ),
   );
 }
 
@@ -98,9 +104,19 @@ async function executeSetOrientation(
   context: DaemonCommandContext,
   onOrientationChange?: (rotation: DeviceRotation | undefined) => void,
 ): Promise<Record<string, unknown>> {
-  const result = await runtime.operations.setOrientation(
-    setOrientationInput(requestedRotation, context),
-  );
+  let result: Awaited<ReturnType<typeof runtime.operations.setOrientation>>;
+  try {
+    result = await runtime.operations.setOrientation(
+      setOrientationInput(requestedRotation, context),
+    );
+  } catch (error) {
+    // `setAndroidOrientation` writes the system lock before settling the display; preserve it if
+    // settling rejected after writing (`details.requestedRotation` is present).
+    if (error instanceof AppError && error.details?.requestedRotation !== undefined) {
+      onOrientationChange?.(requestedRotation);
+    }
+    throw error;
+  }
   onOrientationChange?.(requestedRotation);
   const reported = result?.orientation;
   if (reported) {
